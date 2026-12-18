@@ -138,7 +138,7 @@ Pra ligar o auto-launch do ArgusVision, troque `argusvision.enabled` para `true`
 - Se o servidor estiver fora do ar no momento do login, o erro só aparece no console do Eclipse: o plugin não inicia o monitoramento e não mostra aviso ao aluno. Respostas de erro do servidor mostram diálogo (`409` prova encerrada, `401` computador recusado por chave inválida).
 - Um servidor que só cai *depois* do login não é problema: o WebSocket reconecta sozinho. Se o servidor recusar a chave (`401`/`403`) no WebSocket, o plugin para de tentar e registra o motivo.
 - O plugin não chama mais `System.exit`: ao encerrar, ele remove os listeners que registrou e fecha a janela do Eclipse normalmente. Se o aluno cancelar a pergunta sobre arquivos não salvos, o Eclipse continua aberto, mas o monitoramento já parou.
-- As mensagens JSON são montadas à mão (`String.format`) sem escapar aspas; nomes de aluno/prova com `"` ou `\` quebram o envio.
+- As mensagens JSON são montadas à mão (`String.format`, sem bibliotecas externas); os textos passam por `JsonText.escape`, então aspas e barra invertida em nomes não quebram o envio.
 - O `EventManager` e o restante do plugin foram compilados contra os jars do Eclipse e o cliente WebSocket foi exercitado contra o servidor, mas o comportamento dentro da IDE (por exemplo o alerta de colagem) depende de teste manual no Eclipse.
 
 ---

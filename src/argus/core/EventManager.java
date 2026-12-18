@@ -242,7 +242,7 @@ public class EventManager {
 
 			StringBuilder pluginsJson = new StringBuilder("[");
 			for (int i = 0; i < plugins.size(); i++) {
-				pluginsJson.append("\"").append(plugins.get(i)).append("\"");
+				pluginsJson.append("\"").append(JsonText.escape(plugins.get(i))).append("\"");
 				if (i < plugins.size() - 1) {
 					pluginsJson.append(",");
 				}
@@ -251,7 +251,7 @@ public class EventManager {
 
 			String json = String.format(
 					"{ \"type\": \"plugin_scan\", \"plugins\": %s, \"timestamp\": %d, \"student\": \"%s\", \"exam\": \"%s\", \"session\": \"%s\"}",
-					pluginsJson.toString(), System.currentTimeMillis(), studentName, examName, SharedContext.session());
+					pluginsJson.toString(), System.currentTimeMillis(), JsonText.escape(studentName), JsonText.escape(examName), JsonText.escape(SharedContext.session()));
 
 			sendEventAsync(json);
 			System.out.println("[Argus] Plugin scan enviado");
@@ -316,7 +316,7 @@ public class EventManager {
 	private void sendFocusLost() {
 		String json = String.format(
 				"{ \"type\": \"focus\", \"action\": \"IDE_FOCUS_LOST\", \"timestamp\": %d, \"student\": \"%s\", \"exam\": \"%s\", \"session\": \"%s\"}",
-				System.currentTimeMillis(), studentName, examName, SharedContext.session());
+				System.currentTimeMillis(), JsonText.escape(studentName), JsonText.escape(examName), JsonText.escape(SharedContext.session()));
 		sendEventAsync(json);
 		System.out.println(json);
 	}
@@ -324,7 +324,7 @@ public class EventManager {
 	private void sendFocusGained() {
 		String json = String.format(
 				"{ \"type\": \"focus\", \"action\": \"IDE_FOCUS_GAINED\", \"timestamp\": %d, \"student\": \"%s\", \"exam\": \"%s\", \"session\": \"%s\"}",
-				System.currentTimeMillis(), studentName, examName, SharedContext.session());
+				System.currentTimeMillis(), JsonText.escape(studentName), JsonText.escape(examName), JsonText.escape(SharedContext.session()));
 		sendEventAsync(json);
 		System.out.println(json);
 	}
@@ -360,7 +360,7 @@ public class EventManager {
 	private void sendSimpleEvent(String type, String action) {
 		String json = String.format(
 				"{ \"type\": \"%s\", \"action\": \"%s\", \"timestamp\": %d, \"student\": \"%s\", \"exam\": \"%s\", \"session\": \"%s\"}",
-				type, action, System.currentTimeMillis(), studentName, examName, SharedContext.session());
+				type, action, System.currentTimeMillis(), JsonText.escape(studentName), JsonText.escape(examName), JsonText.escape(SharedContext.session()));
 		sendEventAsync(json);
 		System.out.println(json);
 	}

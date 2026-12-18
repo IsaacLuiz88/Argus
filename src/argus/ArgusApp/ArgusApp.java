@@ -14,6 +14,7 @@ import argus.config.ConfigLoader;
 import argus.core.ArgusVisionLauncher;
 import argus.core.CommandSocketClient;
 import argus.core.EventManager;
+import argus.core.JsonText;
 import argus.core.SessionHandoff;
 
 import org.eclipse.jface.dialogs.InputDialog;
@@ -43,8 +44,8 @@ public class ArgusApp extends AbstractHandler {
 		HttpClient client = HttpClient.newHttpClient();
 		String json = String.format(
 			"{\"student\":\"%s\",\"exam\":\"%s\"}",
-		    SharedContext.student(),
-		    SharedContext.exam()
+		    JsonText.escape(SharedContext.student()),
+		    JsonText.escape(SharedContext.exam())
 		);
 
 		HttpRequest request = ConfigLoader.withClientKey(HttpRequest.newBuilder()

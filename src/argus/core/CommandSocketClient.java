@@ -144,7 +144,8 @@ public class CommandSocketClient implements WebSocket.Listener {
 
 				String json = String.format(
 						"{ \"type\": \"heartbeat\", \"student\": \"%s\", \"exam\": \"%s\", \"session\": \"%s\", \"source\": \"plugin\", \"timestamp\": %d }",
-						SharedContext.student(), SharedContext.exam(), SharedContext.session(),
+						JsonText.escape(SharedContext.student()), JsonText.escape(SharedContext.exam()),
+						JsonText.escape(SharedContext.session()),
 						System.currentTimeMillis());
 
 				ws.sendText(json, true);
