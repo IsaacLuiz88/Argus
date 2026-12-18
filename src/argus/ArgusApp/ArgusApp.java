@@ -15,6 +15,7 @@ import argus.core.ArgusVisionLauncher;
 import argus.core.CommandSocketClient;
 import argus.core.EventManager;
 import argus.core.JsonText;
+import argus.core.NameRules;
 import argus.core.SessionHandoff;
 
 import org.eclipse.jface.dialogs.InputDialog;
@@ -51,6 +52,7 @@ public class ArgusApp extends AbstractHandler {
 		HttpRequest request = ConfigLoader.withClientKey(HttpRequest.newBuilder()
 			    .uri(URI.create(ConfigLoader.getSessionUrl()))
 			    .header("Content-Type", "application/json")
+			    .timeout(java.time.Duration.ofSeconds(90)) // hospedagem que demora a "acordar"
 			    .POST(HttpRequest.BodyPublishers.ofString(json)))
 			    .build();
 
@@ -61,6 +63,8 @@ public class ArgusApp extends AbstractHandler {
 		    	display.asyncExec(() -> {
 		    		String msg = response.statusCode() == 409
 		    				? "Esta prova já foi encerrada pelo professor e não aceita mais novas sessões."
+		    				: response.statusCode() == 400
+		    				? "Nome do aluno ou da prova inválido. " + NameRules.MESSAGE
 		    				: response.statusCode() == 401
 		    				? "O servidor recusou este computador (chave de acesso ausente ou inválida). Avise o professor."
 		    				: "Não foi possível registrar a sessão no servidor (HTTP " + response.statusCode() + ").";
@@ -108,6 +112,8 @@ public class ArgusApp extends AbstractHandler {
 		        });
 		}).exceptionally(ex -> {
 		    System.err.println("[Argus] Falha ao registrar sessão: " + ex.getMessage());
+		    display.asyncExec(() -> MessageDialog.openError(shell, "Argus",
+		    		"Não foi possível conectar ao servidor, avise o professor."));
 		    return null;
 		});
 	    return null;
@@ -115,7 +121,9 @@ public class ArgusApp extends AbstractHandler {
 
 	// Método auxiliar para exibir o diálogo de input
 	private String showLoginDialog(Shell shell, String title, String message, String defaultValue) {
-		InputDialog dialog = new InputDialog(shell, title, message, defaultValue, null);
+		InputDialog dialog = new InputDialog(shell, title, message, defaultValue,
+				// vazio é aceito (vira o valor padrão); o resto precisa ser um nome válido
+				text -> text.trim().isEmpty() || NameRules.isValid(text) ? null : NameRules.MESSAGE);
 
 		// Se o usuário clicar OK
 		if (dialog.open() == InputDialog.OK) {
