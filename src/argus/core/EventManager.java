@@ -1,8 +1,12 @@
 package argus.core;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.dnd.Clipboard;
@@ -61,6 +65,11 @@ public class EventManager {
 	private ScheduledExecutorService pluginScheduler;
 
 	private IExecutionListener commandListener;
+
+	private final ToolScanner toolScanner =
+			new ToolScanner(ConfigLoader.getWatchedTools(ToolScanner.DEFAULT_WATCH));
+	// cada ferramenta é informada uma vez só por sessão
+	private final Set<String> reportedTools = new HashSet<>();
 
 	// evita empilhar avisos se várias janelas proibidas abrirem em sequência
 	private boolean warningOpen = false;
@@ -156,7 +165,22 @@ public class EventManager {
 		pluginScheduler = Executors.newSingleThreadScheduledExecutor();
 		pluginScheduler.scheduleAtFixedRate(() -> {
 			sendPluginScan();
+			reportTools("FERRAMENTA ABERTA: ", toolScanner::running);
 		}, 0, 30, TimeUnit.SECONDS);
+		// o que está instalado não muda durante a prova: uma varredura no início basta
+		pluginScheduler.execute(() -> reportTools("FERRAMENTA INSTALADA: ", toolScanner::installed));
+	}
+
+	private void reportTools(String prefix, Supplier<List<String>> scan) {
+		try {
+			for (String tool : scan.get()) {
+				if (reportedTools.add(prefix + tool)) {
+					sendSimpleEvent("plugin_suspect", JsonText.escape(prefix + tool));
+				}
+			}
+		} catch (Exception e) {
+			System.err.println("[Argus] Erro ao procurar ferramentas: " + e.getMessage());
+		}
 	}
 
 	private void registerShellListener() {

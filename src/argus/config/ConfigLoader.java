@@ -139,6 +139,11 @@ public class ConfigLoader {
         return prop.getProperty("security.clientKey", "").trim();
     }
 
+    // Lista de ferramentas a procurar no computador (tools.watch, separadas por vírgula).
+    public static String getWatchedTools(String defaultList) {
+        return prop.getProperty("tools.watch", defaultList);
+    }
+
     public static HttpRequest.Builder withClientKey(HttpRequest.Builder builder) {
         String key = getClientKey();
         return key.isEmpty() ? builder : builder.header("X-Argus-Key", key);
