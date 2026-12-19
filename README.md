@@ -23,7 +23,7 @@ Ele é a peça que "começa a história": sem ele, nem o servidor sabe que exist
   - Colagem de blocos grandes de texto: quando o comando `paste` do Eclipse executa (atalho, menu ou botão), lê o tamanho do texto que estava na área de transferência e alerta se passar de 50 caracteres — o clássico "colei o código todo".
   - Digitação anormalmente rápida (50 ou mais teclas de texto em cerca de 500 ms), que não é humana e indica macro/automação. É um alerta separado do de colagem.
   - Perda e ganho de foco da janela do Eclipse (o aluno saiu pra outro lugar?).
-  - Abertura do Marketplace, "Install New Software" ou "Check for Updates" — tentativas de instalar algo no meio da prova. Além de registrar, o plugin **fecha essa janela** na hora (ver Observações).
+  - Abertura do Marketplace, "Install New Software" ou "Check for Updates" — tentativas de instalar algo no meio da prova. Além de registrar, o plugin **fecha essa janela** na hora e mostra um aviso ao aluno (ver Observações).
   - Inatividade prolongada (3 minutos sem digitar nada).
 - Varre os plugins instalados no Eclipse a cada 30 segundos e sinaliza se encontrar nomes de ferramentas de IA conhecidas (Copilot, Tabnine, Codeium, Amazon Q, ChatGPT/OpenAI, Blackbox...).
 - Ao final, avisa o servidor que está fechando. Quando o professor manda encerrar, o plugin para o monitoramento e fecha a janela do Eclipse pelo caminho normal (o Eclipse pergunta sobre arquivos não salvos).
@@ -135,10 +135,11 @@ Pra ligar o auto-launch do ArgusVision, troque `argusvision.enabled` para `true`
 
 - O plugin **observa e reporta**, com uma exceção: quando abre uma janela cujo título contém "marketplace", "install"/"instalar" ou "update"/"atualizar", ele registra o evento e **fecha a janela**. A checagem é só pelo título, então também pega usos legítimos (por exemplo "Update Maven Project"). O plugin não bloqueia nenhuma outra ação.
 - Nomes de aluno/prova com espaço e acento funcionam: o servidor gera identificadores de sessão só com ASCII seguro (`Angela_Maria_Prova_1_ab12cd34`).
-- Se o servidor estiver fora do ar no momento do login, o erro só aparece no console do Eclipse: o plugin não inicia o monitoramento e não mostra aviso ao aluno. Respostas de erro do servidor mostram diálogo (`409` prova encerrada, `401` computador recusado por chave inválida).
+- Se o servidor estiver fora do ar no login, o aluno vê "Não foi possível conectar ao servidor, avise o professor" e o monitoramento não começa. Respostas de erro também mostram diálogo (`400` nome inválido, `409` prova encerrada, `401` chave inválida).
+- Nome do aluno e da prova aceitam letras (com acento), números, espaço e `. ' _ -`, até 80 caracteres.
 - Um servidor que só cai *depois* do login não é problema: o WebSocket reconecta sozinho. Se o servidor recusar a chave (`401`/`403`) no WebSocket, o plugin para de tentar e registra o motivo.
 - O plugin não chama mais `System.exit`: ao encerrar, ele remove os listeners que registrou e fecha a janela do Eclipse normalmente. Se o aluno cancelar a pergunta sobre arquivos não salvos, o Eclipse continua aberto, mas o monitoramento já parou.
-- As mensagens JSON são montadas à mão (`String.format`) sem escapar aspas; nomes de aluno/prova com `"` ou `\` quebram o envio.
+- As mensagens JSON são montadas à mão (`String.format`, sem bibliotecas externas); os textos passam por `JsonText.escape`, então aspas e barra invertida em nomes não quebram o envio.
 - O `EventManager` e o restante do plugin foram compilados contra os jars do Eclipse e o cliente WebSocket foi exercitado contra o servidor, mas o comportamento dentro da IDE (por exemplo o alerta de colagem) depende de teste manual no Eclipse.
 
 ---
