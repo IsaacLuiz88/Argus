@@ -43,11 +43,12 @@ public class EventManager {
 	private final String sessionId;
 	private final EventLogger logger;
 
-	private long lastFocusLostTime = 0;
-	private long lastFocusGainedTime = 0;
+	// true enquanto o aluno está fora do Eclipse
+	private boolean away = false;
 	private Shell shell;
 
-	private static final long FOCUS_DEBOUNCE_MS = 300;
+	// espera o Eclipse ativar a próxima janela antes de decidir se o aluno saiu
+	private static final int FOCUS_CHECK_MS = 250;
 	private long lastKeyTime = System.currentTimeMillis();
 	private static final long INACTIVITY_LIMIT = 3 * 60_000; // 3 minutos
 
@@ -91,29 +92,26 @@ public class EventManager {
 
 	public void startListener() {
 
-		// Listener de PERDA de foco
+		// Foco: vale para TODAS as janelas do Eclipse. Abrir um diálogo ou menu troca a janela
+		// ativa, mas o aluno não saiu: só conta quando nenhuma janela do Eclipse está ativa.
 		deactivateListener = e -> {
-			long now = System.currentTimeMillis();
-
-			if (now - lastFocusLostTime < FOCUS_DEBOUNCE_MS)
-				return;
-
-			lastFocusLostTime = now;
-			sendFocusLost();
+			if (!(e.widget instanceof Shell)) {return;}
+			display.timerExec(FOCUS_CHECK_MS, () -> {
+				if (!closed && !away && !display.isDisposed() && display.getActiveShell() == null) {
+					away = true;
+					sendFocusLost();
+				}
+			});
 		};
-		shell.addListener(SWT.Deactivate, deactivateListener);
+		display.addFilter(SWT.Deactivate, deactivateListener);
 
-		// Listener de GANHO de foco
 		activateListener = e -> {
-			long now = System.currentTimeMillis();
-
-			if (now - lastFocusGainedTime < FOCUS_DEBOUNCE_MS)
-				return;
-
-			lastFocusGainedTime = now;
-			sendFocusGained();
+			if (away && e.widget instanceof Shell) {
+				away = false;
+				sendFocusGained();
+			}
 		};
-		shell.addListener(SWT.Activate, activateListener);
+		display.addFilter(SWT.Activate, activateListener);
 
 		keyFilter = e -> {
 			long now = System.currentTimeMillis();
@@ -352,10 +350,8 @@ public class EventManager {
 		if (display.isDisposed()) {return;}
 		if (keyFilter != null) {display.removeFilter(SWT.KeyDown, keyFilter);}
 		if (showFilter != null) {display.removeFilter(SWT.Show, showFilter);}
-		if (shell != null && !shell.isDisposed()) {
-			if (deactivateListener != null) {shell.removeListener(SWT.Deactivate, deactivateListener);}
-			if (activateListener != null) {shell.removeListener(SWT.Activate, activateListener);}
-		}
+		if (deactivateListener != null) {display.removeFilter(SWT.Deactivate, deactivateListener);}
+		if (activateListener != null) {display.removeFilter(SWT.Activate, activateListener);}
 	}
 
 	private void sendEventAsync(String json) {

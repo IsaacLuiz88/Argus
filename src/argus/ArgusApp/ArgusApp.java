@@ -25,11 +25,20 @@ import org.eclipse.swt.widgets.Display;
 
 public class ArgusApp extends AbstractHandler {
 
+	// ativar duas vezes no mesmo Eclipse duplicava os eventos e a sessão
+	private static volatile boolean monitoring;
+
 	@Override
 	public Object execute(ExecutionEvent event) throws ExecutionException {
 		IWorkbenchWindow window = HandlerUtil.getActiveWorkbenchWindowChecked(event);
 		Shell shell = window.getShell();
 		Display display = shell.getDisplay();
+
+		if (monitoring) {
+			MessageDialog.openInformation(shell, "Argus",
+					"O monitoramento já está ativo. Para entrar com outro nome ou prova, feche e abra o Eclipse.");
+			return null;
+		}
 
 		// --- 1. COLETAR DADOS DO ALUNO ---
 		String studentName = showLoginDialog(shell, "Identificação do Aluno", "Insira seu nome ou matrícula:", "Anonimo");
@@ -61,7 +70,9 @@ public class ArgusApp extends AbstractHandler {
 		    if(response.statusCode() != 200) {
 		    	System.err.println("[Argus] Erro no servidor: " + response.statusCode());
 		    	display.asyncExec(() -> {
-		    		String msg = response.statusCode() == 409
+		    		String msg = response.statusCode() == 403
+		    				? "O professor encerrou a sua prova. Peça a liberação para entrar novamente."
+		    				: response.statusCode() == 409
 		    				? "Esta prova já foi encerrada pelo professor e não aceita mais novas sessões."
 		    				: response.statusCode() == 400
 		    				? "Nome do aluno ou da prova inválido. " + NameRules.MESSAGE
@@ -93,6 +104,7 @@ public class ArgusApp extends AbstractHandler {
 		            try {
 		                EventManager manager = new EventManager(display, shell);
 		                manager.startListener();
+                monitoring = true;
 
 		                CommandSocketClient socket = new CommandSocketClient(manager);
 		                socket.connect();
