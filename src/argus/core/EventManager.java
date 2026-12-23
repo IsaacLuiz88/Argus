@@ -66,6 +66,9 @@ public class EventManager {
 
 	private IExecutionListener commandListener;
 
+	// a lista tem centenas de itens: só é reenviada quando muda
+	private List<String> lastSentPlugins;
+
 	private final ToolScanner toolScanner =
 			new ToolScanner(ConfigLoader.getWatchedTools(ToolScanner.DEFAULT_WATCH));
 	// cada ferramenta é informada uma vez só por sessão
@@ -282,6 +285,9 @@ public class EventManager {
 	private void sendPluginScan() {
 		try {
 			var plugins = PluginScanner.scanPlugins();
+			if (plugins.isEmpty() || plugins.equals(lastSentPlugins)) {
+				return;
+			}
 
 			StringBuilder pluginsJson = new StringBuilder("[");
 			for (int i = 0; i < plugins.size(); i++) {
@@ -297,6 +303,7 @@ public class EventManager {
 					pluginsJson.toString(), System.currentTimeMillis(), JsonText.escape(studentName), JsonText.escape(examName), JsonText.escape(SharedContext.session()));
 
 			sendEventAsync(json);
+			lastSentPlugins = plugins;
 			System.out.println("[Argus] Plugin scan enviado");
 
 		} catch (Exception e) {
